@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>May Pinky Store - PDF Voucher</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root { --pink-main: #ff85c0; --pink-dark: #eb2f96; --bg: #fff0f6; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); padding: 10px; margin: 0; }
+        .card { background: white; padding: 15px; border-radius: 20px; margin-bottom: 15px; box-shadow: 0 4px 15px rgba(235,47,150,0.1); border: 1px solid #ffd6e7; }
+        h2 { color: var(--pink-dark); text-align: center; margin: 0; }
+        input { width: 100%; padding: 12px; margin: 5px 0; border-radius: 12px; border: 1px solid #ffd6e7; box-sizing: border-box; outline: none; }
+        .btn-add { width: 100%; padding: 15px; background: linear-gradient(135deg, var(--pink-main), var(--pink-dark)); color: white; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border-bottom: 1px solid #eee; padding: 12px 8px; text-align: center; font-size: 14px; }
+        .btn-sell { background: #3498db; color: white; border: none; padding: 8px 15px; border-radius: 8px; cursor: pointer; }
+
+        /* Voucher Modal */
+        #voucherModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; overflow-y: auto; }
+        .voucher-box { background: white; width: 90%; max-width: 380px; margin: 20px auto; padding: 25px; border-radius: 10px; border: 1px solid #ddd; }
+        
+        /* PDF အတွင်းပိုင်း ပုံစံ */
+        .pdf-content { padding: 10px; color: #333; }
+        .shop-name { font-size: 22px; color: var(--pink-dark); font-weight: bold; text-align: center; margin: 0; }
+        .shop-info { font-size: 12px; text-align: center; color: #555; margin-bottom: 15px; }
+        .customer-box { background: #fdf2f7; padding: 10px; border-radius: 8px; font-size: 13px; margin-bottom: 15px; border-left: 4px solid var(--pink-main); }
+        .v-table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+        .v-table th { text-align: left; font-size: 12px; border-bottom: 2px solid var(--pink-main); padding: 5px; }
+        .v-table td { text-align: left; padding: 10px 5px; font-size: 14px; border-bottom: 1px solid #eee; }
+        .total-box { text-align: right; font-weight: bold; font-size: 18px; color: var(--pink-dark); margin-top: 10px; }
+        
+        .btn-group { display: flex; gap: 10px; margin-top: 20px; }
+        .btn-p { flex: 1; padding: 12px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <h2>🌸 May Pinky Store 🌸</h2>
+        <p style="text-align:center; font-size:12px; color:var(--pink-dark);">Lashio City</p>
+        <input type="text" id="itemName" placeholder="အင်္ကျီအမည်">
+        <div style="display:flex; gap:5px;">
+            <input type="number" id="buyPrice" placeholder="ဝယ်ဈေး">
+            <input type="number" id="sellPrice" placeholder="ရောင်းဈေး">
+        </div>
+        <input type="number" id="qty" placeholder="လက်ကျန်အရေအတွက်">
+        <button class="btn-add" onclick="addItem()">ပစ္စည်းအသစ်သွင်းမည် ✨</button>
+    </div>
+
+    <div class="card">
+        <h3>📦 လက်ကျန်စာရင်း</h3>
+        <table>
+            <thead><tr><th style="text-align:left;">အမည်</th><th>လက်ကျန်</th><th></th></tr></thead>
+            <tbody id="inventoryBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<div id="voucherModal">
+    <div class="voucher-box">
+        <div id="pdfArea" class="pdf-content">
+            <div class="shop-name">🌸 May Pinky Store 🌸</div>
+            <div class="shop-info">လားရှိုးမြို့ (Lashio) <br> <span id="vDate" style="font-size:10px;"></span></div>
+
+            <div class="customer-box">
+                <b>ဝယ်သူ:</b> <span id="vCustName"></span><br>
+                <b>ဖုန်း:</b> <span id="vCustPhone"></span><br>
+                <b>လိပ်စာ:</b> <span id="vCustAddr"></span>
+            </div>
+
+            <table class="v-table">
+                <thead><tr><th>ပစ္စည်းအမည်</th><th>ဈေးနှုန်း x ခု</th><th style="text-align:right;">သင့်ငွေ</th></tr></thead>
+                <tbody id="vItems"></tbody>
+            </table>
+
+            <div class="total-box">စုစုပေါင်း - <span id="vTotal"></span> Ks</div>
+            <p style="text-align:center; font-size:11px; margin-top:20px; color:#777;">ဝယ်ယူအားပေးမှုကို ကျေးဇူးတင်ပါသည် 🌸</p>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn-p" style="background:#2ecc71; color:white;" onclick="downloadPDF()">📥 PDF ထုတ်မည်</button>
+            <button class="btn-p" style="background:#888; color:white;" onclick="closeVoucher()">ပိတ်မည်</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let inventory = JSON.parse(localStorage.getItem('may_pinky_v3')) || [];
+
+    function addItem() {
+        const name = document.getElementById('itemName').value;
+        const buy = document.getElementById('buyPrice').value;
+        const sell = document.getElementById('sellPrice').value;
+        const qty = document.getElementById('qty').value;
+        if(!name || !sell || !qty) return alert("အကုန်ဖြည့်ပါ");
+        inventory.push({ id: Date.now(), name, buy, sell, qty: parseInt(qty) });
+        save();
+        alert("သွင်းပြီးပါပြီ ✨");
+    }
+
+    function save() {
+        localStorage.setItem('may_pinky_v3', JSON.stringify(inventory));
+        render();
+    }
+
+    function render() {
+        const body = document.getElementById('inventoryBody');
+        body.innerHTML = "";
+        inventory.forEach(i => {
+            body.innerHTML += `<tr>
+                <td style="text-align:left;"><b>${i.name}</b><br><small>${i.sell} Ks</small></td>
+                <td><b>${i.qty}</b></td>
+                <td><button class="btn-sell" onclick="prepareSale(${i.id})">ရောင်း</button></td>
+            </tr>`;
+        });
+    }
+
+    function prepareSale(id) {
+        const item = inventory.find(i => i.id === id);
+        const cName = prompt("ဝယ်သူအမည်:");
+        const cPhone = prompt("ဖုန်းနံပါတ်:");
+        const cAddr = prompt("လိပ်စာ:");
+        const sQty = prompt("အရေအတွက်:", 1);
+
+        if (sQty && parseInt(sQty) <= item.qty) {
+            item.qty -= parseInt(sQty);
+            save();
+            showVoucher(cName, cPhone, cAddr, item.name, item.sell, sQty);
+        } else {
+            alert("လက်ကျန်မလောက်ပါ");
+        }
+    }
+
+    function showVoucher(cName, cPhone, cAddr, pName, price, pQty) {
+        document.getElementById('vDate').innerText = new Date().toLocaleString();
+        document.getElementById('vCustName').innerText = cName || "-";
+        document.getElementById('vCustPhone').innerText = cPhone || "-";
+        document.getElementById('vCustAddr').innerText = cAddr || "Lashio";
+        const total = price * pQty;
+        document.getElementById('vItems').innerHTML = `<tr><td>${pName}</td><td>${price} x ${pQty}</td><td style="text-align:right;">${total.toLocaleString()}</td></tr>`;
+        document.getElementById('vTotal').innerText = total.toLocaleString();
+        document.getElementById('voucherModal').style.display = 'block';
+    }
+
+    function downloadPDF() {
+        const element = document.getElementById('pdfArea');
+        const custName = document.getElementById('vCustName').innerText;
+        const opt = {
+            margin: 10,
+            filename: 'Voucher-' + custName + '.pdf',
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2 },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+        html2pdf().set(opt).from(element).save();
+    }
+
+    function closeVoucher() {
+        document.getElementById('voucherModal').style.display = 'none';
+    }
+
+    render();
+</script>
+
+</body>
+</html>
